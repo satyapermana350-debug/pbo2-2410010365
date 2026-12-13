@@ -16,7 +16,6 @@ import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
-import id.ac.uniska.pbo2.siperpus.dao.jdbc.BukuDaoJdbc;
 
 /**
  *
