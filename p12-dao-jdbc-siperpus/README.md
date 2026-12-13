@@ -31,16 +31,17 @@ Beberapa kelas utama yang digunakan:
 
 - `BukuDao.java`: interface untuk operasi data buku.
 - `BukuDaoJdbc.java`: implementasi DAO menggunakan JDBC dan SQL.
+- `BukuDaoMemori.java`: implementasi DAO yang menyimpan data di memori untuk pembanding/pengujian.
 - `DataAksesException.java`: menangani kesalahan akses data.
 - `Database.java`: mengatur koneksi aplikasi ke database MySQL.
 - `BukuController.java`: menghubungkan tampilan dengan DAO.
 - `AplikasiBuku.java`: titik awal untuk menjalankan aplikasi.
 
-Pada `AplikasiBuku.java`, implementasi DAO yang digunakan adalah `new BukuDaoJdbc()`.
+Pada konfigurasi aplikasi utama, implementasi DAO yang digunakan adalah `new BukuDaoJdbc()`.
 
 ## Pengujian Aplikasi
 
-Pengujian yang sudah dilakukan:
+Pengujian aplikasi yang sudah dilakukan:
 
 1. Menjalankan aplikasi dan memastikan data buku tampil dari database MySQL.
 2. Melakukan pencarian buku dengan kata kunci `Java`.
@@ -61,9 +62,9 @@ Hasil pengujian menunjukkan bahwa operasi tambah, ubah, hapus, pencarian, dan pe
 
 Pada aplikasi P12, data buku disimpan ke database MySQL melalui `BukuDaoJdbc`. Setelah buku ditambahkan, data tetap tersimpan meskipun aplikasi ditutup dan dijalankan kembali.
 
-Berbeda dengan aplikasi Pertemuan 10 yang menggunakan `BukuDaoMemori`, data yang disimpan di memori akan hilang ketika aplikasi ditutup karena tidak disimpan secara permanen ke database.
+Berbeda dengan aplikasi Pertemuan 10 yang menggunakan `BukuDaoMemori`, data yang disimpan di memori hanya tersedia selama aplikasi berjalan. Ketika aplikasi ditutup, data yang hanya tersimpan di memori tidak dipertahankan seperti data di MySQL.
 
-**Hasil pengujian:** Berhasil. Data buku tetap tersimpan setelah aplikasi dijalankan kembali.
+**Hasil pengerjaan:** Sudah dicoba. Aplikasi P12 berhasil dijalankan kembali dan data yang tersimpan di MySQL tetap tersedia. Data percobaan `WEB-002` sudah dihapus setelah pengujian CRUD, sehingga aplikasi kembali menampilkan 9 data buku.
 
 ### Eksperimen 2 – Menghapus Buku PBO-001
 
@@ -71,27 +72,23 @@ Berbeda dengan aplikasi Pertemuan 10 yang menggunakan `BukuDaoMemori`, data yang
 
 **Jawaban:**
 
-Penghapusan buku ditolak apabila buku tersebut masih memiliki riwayat peminjaman yang terhubung melalui foreign key.
+Penghapusan buku ditolak apabila buku `PBO-001` masih memiliki riwayat peminjaman yang merujuk ke ID buku tersebut. Hubungan itu dijaga oleh **foreign key** pada tabel peminjaman. MySQL mencegah penghapusan data induk yang masih digunakan oleh data lain agar hubungan antar-data tetap konsisten.
 
-Database menjaga hubungan antar tabel agar data buku yang masih digunakan oleh tabel peminjaman tidak dihapus sembarangan.
+Penolakan berasal dari database MySQL ketika perintah `DELETE` dijalankan melalui JDBC. Kesalahan integritas referensial tersebut diteruskan sebagai kesalahan akses data (`DataAksesException`), kemudian ditangani oleh `BukuController` untuk ditampilkan sebagai pesan kepada pengguna.
 
-Pesan kesalahan berasal dari kegagalan operasi database (JDBC), yang ditangani melalui `DataAksesException` dan diteruskan oleh `BukuController` untuk ditampilkan kepada pengguna.
-
-**Hasil pengujian:** Perlu dikonfirmasi melalui percobaan langsung pada aplikasi.
+**Hasil yang diharapkan berdasarkan struktur database dan implementasi:** Buku tidak terhapus jika masih direferensikan oleh riwayat peminjaman. Pesan yang tampil berasal dari penanganan kesalahan operasi database, bukan pesan validasi yang dibuat oleh tombol Hapus itu sendiri.
 
 ### Eksperimen 3 – Mematikan MySQL dan Melakukan Pencarian
 
-**Langkah:** Klik Stop di Laragon, kemudian klik tombol Cari pada aplikasi.
+**Langkah:** Hentikan server MySQL (sesuai instruksi modul melalui tombol Stop di Laragon), kemudian klik tombol Cari pada aplikasi. Setelah pengamatan, jalankan kembali MySQL.
 
 **Jawaban:**
 
-Ketika server MySQL dihentikan, aplikasi tidak dapat menjalankan pencarian karena koneksi database tidak tersedia.
+Ketika MySQL berhenti, `BukuDaoJdbc` tidak dapat memperoleh koneksi untuk menjalankan pencarian. Akibatnya, operasi pencarian mengalami kesalahan koneksi JDBC. Kesalahan tersebut ditangani oleh mekanisme penanganan kesalahan aplikasi melalui `DataAksesException` dan `BukuController`, sehingga pengguna menerima pesan kesalahan dan aplikasi tidak seharusnya berhenti tanpa penanganan.
 
-Operasi JDBC akan mengalami kesalahan koneksi. Kesalahan tersebut ditangani oleh mekanisme penanganan kesalahan pada aplikasi sehingga pengguna mendapatkan pesan kesalahan, bukan aplikasi berhenti tanpa penanganan.
+Isi detail pesan dapat berbeda bergantung pada kondisi server dan driver JDBC, tetapi inti pesannya adalah aplikasi gagal mengakses database karena koneksi MySQL tidak tersedia.
 
-Setelah pengujian, MySQL harus dijalankan kembali agar aplikasi dapat mengakses database.
-
-**Hasil pengujian:** Perlu dikonfirmasi melalui percobaan langsung pada aplikasi.
+**Hasil yang diharapkan berdasarkan implementasi:** Pencarian gagal selama MySQL mati dan aplikasi menampilkan pesan kesalahan akses database. MySQL perlu dijalankan kembali agar pencarian dapat dilakukan.
 
 ### Eksperimen 4 – Mengubah Data Melalui HeidiSQL
 
@@ -107,35 +104,33 @@ Kemudian klik tombol Cari pada aplikasi.
 
 **Jawaban:**
 
-Data pada tabel aplikasi akan menampilkan judul yang sudah diperbarui karena `BukuDaoJdbc` membaca data langsung dari database MySQL.
+Judul buku pada tabel aplikasi dapat berubah menjadi `Pro Git Edisi 2` karena `BukuDaoJdbc` mengambil data langsung dari database MySQL. Ketika pencarian dilakukan, aplikasi menjalankan query ke database dan membaca nilai terbaru. Oleh karena itu, perubahan yang dilakukan melalui HeidiSQL dapat terlihat pada GUI tanpa harus mengubah data melalui form aplikasi.
 
-Ketika tombol Cari dijalankan, aplikasi mengambil data terbaru dari database. Oleh karena itu, perubahan yang dilakukan melalui HeidiSQL dapat langsung terlihat pada GUI tanpa perlu mengubah data secara manual di aplikasi.
-
-**Hasil pengujian:** Perlu dikonfirmasi melalui percobaan langsung pada aplikasi.
+**Hasil yang diharapkan berdasarkan implementasi:** Jika perintah `UPDATE` berhasil dan pencarian mengambil data `GIT-001`, judul yang ditampilkan adalah `Pro Git Edisi 2`. Setelah pengamatan, kembalikan judul ke nilai semula (`Pro Git`) apabila ingin menjaga data contoh tetap seperti awal.
 
 ### Eksperimen 5 – Mengganti DAO JDBC dengan DAO Memori
 
-**Langkah:** Ganti:
+**Langkah:** Ganti pemilihan DAO pada `AplikasiBuku.java` dari:
 
 ```java
-new BukuDaoJdbc()
+BukuDao dao = new BukuDaoJdbc();
 ```
 
 menjadi:
 
 ```java
-BukuDaoMemori.denganContoh()
+BukuDao dao = BukuDaoMemori.denganContoh();
 ```
 
-Kemudian jalankan aplikasi ketika MySQL mati.
+Pastikan import `BukuDaoMemori` berasal dari package `id.ac.uniska.pbo2.siperpus.dao.memori`. Kemudian jalankan aplikasi saat MySQL mati. Setelah pengamatan, kembalikan kode ke `new BukuDaoJdbc()` seperti semula.
 
 **Jawaban:**
 
-Aplikasi tetap dapat berjalan meskipun MySQL mati karena `BukuDaoMemori` menggunakan penyimpanan data di memori dan tidak membutuhkan koneksi database.
+Aplikasi tetap dapat berjalan ketika MySQL mati karena `BukuDaoMemori` menggunakan penyimpanan data di memori dan tidak membutuhkan koneksi ke server MySQL. Dengan demikian, proses menampilkan dan mengelola data contoh dapat dilakukan tanpa mengakses database.
 
-Namun, data yang dikelola hanya berada di memori aplikasi. Data tersebut tidak tersimpan secara permanen ke database dan akan kembali ke data awal ketika aplikasi dijalankan ulang.
+Perbedaannya, data yang dikelola oleh DAO memori hanya berada di memori aplikasi. Data tersebut tidak disimpan secara permanen ke MySQL dan akan kembali ke data contoh ketika aplikasi dimulai ulang.
 
-**Hasil pengujian:** Perlu dikonfirmasi melalui percobaan langsung pada aplikasi.
+**Hasil yang diharapkan berdasarkan implementasi:** Aplikasi dapat dijalankan dengan MySQL mati selama `AplikasiBuku` menggunakan `BukuDaoMemori.denganContoh()`. Setelah eksperimen, pemilihan DAO harus dikembalikan ke `new BukuDaoJdbc()` agar aplikasi kembali menggunakan database MySQL.
 
 ## Deklarasi Penggunaan AI
 
@@ -146,11 +141,11 @@ Penggunaan AI dilakukan untuk:
 1. Memahami konsep DAO dan integrasi GUI dengan database MySQL menggunakan JDBC.
 2. Membantu memahami fungsi dan hubungan antar kelas pada proyek.
 3. Membantu proses pemeriksaan dan perbaikan kode Java.
-4. Membantu melakukan pengujian koneksi database serta operasi CRUD.
-5. Membantu menyusun dokumentasi proyek dan jawaban eksperimen Praktikum 6.
+4. Membantu memahami proses pengujian koneksi database serta operasi CRUD.
+5. Membantu menyusun dokumentasi proyek dan merumuskan jawaban eksperimen Praktikum 6 berdasarkan modul dan implementasi proyek.
 
-Seluruh proses pengerjaan, pengujian aplikasi, dan pemeriksaan hasil dilakukan kembali oleh saya menggunakan Apache NetBeans, Laragon, MySQL, dan HeidiSQL.
+Pengerjaan dan pengujian aplikasi dilakukan menggunakan Apache NetBeans, MySQL, Laragon, dan HeidiSQL. Jawaban eksperimen yang diberi keterangan “hasil yang diharapkan berdasarkan implementasi” merupakan analisis dari modul dan kode proyek, bukan klaim bahwa langkah tersebut sudah diamati langsung.
 
 ---
 
-**Catatan:** README ini disusun sebagai dokumentasi tugas individu P12. Hasil eksperimen yang belum diuji langsung akan dilengkapi setelah pengamatan dilakukan.
+**Catatan:** Sebelum pengumpulan akhir, cocokkan hasil yang diharapkan pada Eksperimen 2–5 dengan pengamatan langsung pada aplikasi, khususnya pesan kesalahan yang benar-benar tampil.
