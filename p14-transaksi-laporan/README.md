@@ -41,8 +41,8 @@ Package utama: `id.ac.uniska.pbo2.siperpus`
 ## Cara Menjalankan
 
 1. Nyalakan MySQL di Laragon.
-2. Jalankan skrip `pbo2_perpustakaan.sql`.
-3. Sesuaikan pengaturan koneksi database bila perlu.
+2. Jalankan skrip `database/pbo2_perpustakaan.sql`.
+3. Salin `config.example.properties` menjadi `config.properties`, lalu sesuaikan user dan kata sandi MySQL.
 4. Buka proyek di Apache NetBeans, lalu pilih Clean and Build.
 5. Jalankan `AplikasiSiPerpus`.
 
@@ -72,12 +72,12 @@ Package utama: `id.ac.uniska.pbo2.siperpus`
 ### Eksperimen 2
 **Soal:** Pinjamkan buku ke anggota yang sama sampai empat kali. Pesan apa yang muncul, dan kelas mana yang menghasilkannya?
 
-**Jawaban:** Pesan yang muncul: "Ahmad Fauzi sudah meminjam 3 buku, kembalikan salah satu terlebih dahulu." Pesan itu dihasilkan oleh kelas `PeminjamanService`.
+**Jawaban:** Pesan yang muncul: "Ahmad Fauzi sudah meminjam 3 buku. Kembalikan salah satu buku terlebih dahulu." Pesan itu dihasilkan oleh kelas `PeminjamanService`.
 
 ### Eksperimen 3
 **Soal:** Kenapa stok buku langsung berubah setelah buku dikembalikan?
 
-**Jawaban:** Karena setiap tab Buku dibuka, aplikasi mengambil ulang data terbaru dari database.
+**Jawaban:** Saat buku dikembalikan, `PeminjamanService` menambah stok buku di database. Ketika tab Buku dibuka, aplikasi mengambil ulang data dari database, sehingga stok terbaru langsung tampil tanpa menekan tombol.
 
 ## Tugas 2
 
